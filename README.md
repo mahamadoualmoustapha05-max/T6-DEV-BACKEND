@@ -3,7 +3,7 @@
 Application Vue 3 permettant aux étudiants de l'UM6P de consulter les événements du campus et de voter une seule fois par événement. Firebase Authentication gère les comptes et Firestore diffuse les événements et les résultats en temps réel.
 
 ## Prérequis Firebase
-
+Lien :https://um6p--events-vote.web.app/
 1. Créez un projet dans la [console Firebase](https://console.firebase.google.com/).
 2. Activez **Authentication → Sign-in method → E-mail/Mot de passe**.
 3. Créez une base **Cloud Firestore** en mode production.
