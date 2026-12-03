@@ -1,0 +1,51 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function um6pStudent() {
+      return request.auth != null
+        && request.auth.token.email.matches('^[^@]+@um6p\\.ma$');
+    }
+
+    match /events/{eventId} {
+      allow read: if um6pStudent();
+      allow create, delete: if false;
+
+      allow update: if um6pStudent()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['yesVotes', 'noVotes'])
+        && existsAfter(/databases/$(database)/documents/events/$(eventId)/votes/$(request.auth.uid))
+        && !exists(/databases/$(database)/documents/events/$(eventId)/votes/$(request.auth.uid))
+        && (
+          getAfter(/databases/$(database)/documents/events/$(eventId)/votes/$(request.auth.uid)).data.vote == 'yes'
+            && request.resource.data.yesVotes == resource.data.yesVotes + 1
+            && request.resource.data.noVotes == resource.data.noVotes
+          || getAfter(/databases/$(database)/documents/events/$(eventId)/votes/$(request.auth.uid)).data.vote == 'no'
+            && request.resource.data.noVotes == resource.data.noVotes + 1
+            && request.resource.data.yesVotes == resource.data.yesVotes
+        );
+
+      match /votes/{userId} {
+        allow read: if um6pStudent() && request.auth.uid == userId;
+        allow create: if um6pStudent()
+          && request.auth.uid == userId
+          && request.resource.data.keys().hasOnly(['eventId', 'userId', 'vote', 'createdAt'])
+          && request.resource.data.eventId == eventId
+          && request.resource.data.userId == request.auth.uid
+          && request.resource.data.vote in ['yes', 'no']
+          && request.resource.data.createdAt == request.time
+          && (
+            request.resource.data.vote == 'yes'
+              && getAfter(/databases/$(database)/documents/events/$(eventId)).data.yesVotes
+                == get(/databases/$(database)/documents/events/$(eventId)).data.yesVotes + 1
+              && getAfter(/databases/$(database)/documents/events/$(eventId)).data.noVotes
+                == get(/databases/$(database)/documents/events/$(eventId)).data.noVotes
+            || request.resource.data.vote == 'no'
+              && getAfter(/databases/$(database)/documents/events/$(eventId)).data.noVotes
+                == get(/databases/$(database)/documents/events/$(eventId)).data.noVotes + 1
+              && getAfter(/databases/$(database)/documents/events/$(eventId)).data.yesVotes
+                == get(/databases/$(database)/documents/events/$(eventId)).data.yesVotes
+          );
+        allow update, delete: if false;
+      }
+    }
+  }
+}
